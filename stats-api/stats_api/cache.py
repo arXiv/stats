@@ -12,9 +12,7 @@ YEAR = 31557600
 # a date's hourly data is complete once its last hour is aggregated
 DATE_COMPLETE_AFTER = timedelta(hours=3)
 
-# the monthly_submissions function runs daily at 05:00 arXiv local time
-# (terraform/monthly_submissions/main.tf). cached submissions data expires a few
-# minutes later, so the new counts are served as soon as they are written.
+# just after the 05:00 ET monthly_submissions run; change with terraform/monthly_submissions/main.tf
 SUBMISSIONS_REFRESH_TIME = time(5, 10)
 
 

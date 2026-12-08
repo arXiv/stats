@@ -136,10 +136,7 @@ resource "google_pubsub_topic" "topic" {
 resource "google_cloud_scheduler_job" "invoke_cloud_function" {
   name        = "invoke-stats-monthly-submissions"
   description = "Publish a message to invoke the monthly-submissions cloud function"
-  # Daily at 5am arXiv local time, after the night's publish has finished writing
-  # papers (8pm ET start, ~600 papers/hour, done by ~2:30am on the largest nights).
-  # Each run recounts the previous and current month. stats-api's cache.py expires
-  # the submissions page and CSV just after this time: keep the two in step.
+  # after the night's publish finishes; change with stats-api/stats_api/cache.py
   schedule  = "0 5 * * *"
   time_zone = "America/New_York"
 
