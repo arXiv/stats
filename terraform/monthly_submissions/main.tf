@@ -136,8 +136,9 @@ resource "google_pubsub_topic" "topic" {
 resource "google_cloud_scheduler_job" "invoke_cloud_function" {
   name        = "invoke-stats-monthly-submissions"
   description = "Publish a message to invoke the monthly-submissions cloud function"
-  schedule    = "0 1 * * *" # daily at 1am; each run recounts the previous and current month
-  time_zone   = "UTC"
+  # after the night's publish finishes; change with stats-api/stats_api/cache.py
+  schedule  = "0 5 * * *"
+  time_zone = "America/New_York"
 
   pubsub_target {
     topic_name = google_pubsub_topic.topic.id

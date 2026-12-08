@@ -65,8 +65,9 @@ def write_to_db(month: date, count: int):
 def validate_cloud_event(cloud_event: CloudEvent) -> list[date]:
     """Scheduled runs recount the previous month and the current month so far.
 
-    Recounting the previous month every day keeps it correct after the
-    month-end announcement, which can land after midnight UTC on the 1st.
+    Runs are scheduled at 5am arXiv local time, after the night's publish has
+    finished. Recounting the previous month every day keeps it correct after
+    the month's last publish, which ends in the early hours of the 1st.
     """
     event_time = parse_cloud_event_time(cloud_event)
 

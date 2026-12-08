@@ -30,7 +30,9 @@ gcloud pubsub topics publish stats-hourly-edge-requests --message="" --attribute
 
 ## Monthly Submissions
 
-The monthly submissions job counts submissions (by paper ID prefix) and writes each month's count to a database. It runs daily, and each scheduled run recounts both the previous month and the current month so far. A manual run with a `month` attribute writes only that month.
+The monthly submissions job counts submissions (by paper ID prefix) and writes each month's count to a database. It runs daily at 5am arXiv local time (America/New_York), and each scheduled run recounts both the previous month and the current month so far. A manual run with a `month` attribute writes only that month.
+
+Papers only reach the database when the nightly publish writes them: publish starts at 8pm ET and writes about 600 papers an hour, so it ends between about 10pm and 2:30am ET depending on the night's volume. 5am leaves a margin for larger nights. stats-api caches the submissions page and CSV until just after the run (see `stats-api/stats_api/cache.py`), so if the run time changes, change it there too.
 
 ### To run manually
 ```

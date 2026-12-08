@@ -1,5 +1,5 @@
 from collections.abc import Callable
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 
 from flask import Response, request
 
@@ -11,6 +11,25 @@ YEAR = 31557600
 
 # a date's hourly data is complete once its last hour is aggregated
 DATE_COMPLETE_AFTER = timedelta(hours=3)
+
+# just after the 05:00 ET monthly_submissions run; change with terraform/monthly_submissions/main.tf
+SUBMISSIONS_REFRESH_TIME = time(5, 10)
+
+
+def seconds_until(refresh: time, now: datetime) -> int:
+    """Seconds from now (timezone aware) until the next refresh time in now's zone."""
+    refresh_at = datetime.combine(now.date(), refresh, tzinfo=now.tzinfo)
+    if refresh_at <= now:
+        refresh_at = datetime.combine(
+            now.date() + timedelta(days=1), refresh, tzinfo=now.tzinfo
+        )
+
+    # subtract in UTC: same-zone subtraction ignores a DST change in between
+    return int((refresh_at.astimezone(UTC) - now.astimezone(UTC)).total_seconds())
+
+
+def _max_age_for_monthly_submissions() -> int:
+    return seconds_until(SUBMISSIONS_REFRESH_TIME, get_arxiv_current_time())
 
 
 def max_age_for_date(requested: date | None, now: datetime) -> int:
@@ -37,7 +56,10 @@ def _max_age_for_monthly_downloads() -> int:
 CACHE_POLICY: dict[str, tuple[list[str], int | Callable[[], int]]] = {
     "stats_ui.main": (["stats", "main"], YEAR),
     "stats_ui.today": (["stats", "today"], _max_age_for_requested_date),
-    "stats_ui.monthly_submissions": (["stats", "submissions", "monthly"], DAY),
+    "stats_ui.monthly_submissions": (
+        ["stats", "submissions", "monthly"],
+        _max_age_for_monthly_submissions,
+    ),
     "stats_ui.monthly_downloads": (["stats", "downloads", "monthly"], HOUR),
     "stats_api.get_hourly_requests": (
         ["stats", "requests", "hourly"],
@@ -47,7 +69,10 @@ CACHE_POLICY: dict[str, tuple[list[str], int | Callable[[], int]]] = {
     # links and scripts keep working. the same request always redirects to the same
     # place, so the redirect can be cached for a day.
     "stats_api.get_hourly": (["stats", "requests", "hourly"], DAY),
-    "stats_api.get_monthly_submissions": (["stats", "submissions", "monthly"], DAY),
+    "stats_api.get_monthly_submissions": (
+        ["stats", "submissions", "monthly"],
+        _max_age_for_monthly_submissions,
+    ),
     "stats_api.get_monthly_downloads": (
         ["stats", "downloads", "monthly"],
         _max_age_for_monthly_downloads,
