@@ -2,5 +2,5 @@
 # Never commit: this repository is public. testdata/make_fixtures.py makes the synthetic ones.
 .fixtures-raw/
 
-# Working notes with operational details.
-go_rewrite_plan.org
+# Working notes with operational details, and the copies that editors make of them.
+*go_rewrite_plan.org*

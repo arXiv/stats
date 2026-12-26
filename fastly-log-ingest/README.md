@@ -45,10 +45,13 @@ messages from production by accident. Durations are written like `30s` or `10m`.
 go test -race ./...
 LIVE_LOGGING_PROJECT=arxiv-development go test -run LiveDryRun -v ./internal/ingest  # real API, stores nothing
 ./loadtest.sh                                       # throughput on half a CPU; needs Docker
-CGO_ENABLED=0 go build -o /tmp/ingest .             # a static binary
+docker build -t fastly-log-ingest .
 ```
 
 Go 1.21 or later is enough to start with: it downloads the version named in `go.mod`.
+
+Merging to `main` pushes an image tagged with the commit SHA. There is no `latest` tag, and a push
+deploys nothing.
 
 `testdata/golden.jsonl` is what the Python service makes of `testdata/fixtures.jsonl`. This
 repository is public, so the fixtures are synthetic: `make_fixtures.py` builds them from a raw

@@ -10,10 +10,11 @@ cd "$(dirname "$0")"
 build=$(mktemp -d)
 server=127.0.0.1:${PORT:-18085}
 name=fastly-log-ingest-loadtest-$$
+image=fastly-log-ingest:loadtest
 loadtest=
 trap 'docker rm -f "$name" >/dev/null 2>&1 || true; [[ -z $loadtest ]] || kill "$loadtest" 2>/dev/null || true; rm -r "$build"' EXIT
 
-CGO_ENABLED=0 go build -o "$build/ingest" .
+docker build -q -t "$image" . >/dev/null
 go build -o "$build/loadtest" ./internal/loadtest
 
 "$build/loadtest" -addr "$server" "$@" >"$build/result" &
@@ -22,11 +23,10 @@ settings=()
 for setting in WRITERS BATCH_MAX_ENTRIES MAX_OUTSTANDING_MESSAGES GOMEMLIMIT GOMAXPROCS GOGC; do
     [[ -v $setting ]] && settings+=(-e "$setting")
 done
-# The binary is static, so an image with nothing in it that is needed will do.
 docker run -d --name "$name" --network host --cpus "${CPUS:-0.5}" --memory "${MEMORY:-1500m}" \
-    -v "$build/ingest:/ingest:ro" -e PROJECT_ID=test -e SUBSCRIPTION_ID=s -e LOGGER_NAME=test \
+    -e PROJECT_ID=test -e SUBSCRIPTION_ID=s -e LOGGER_NAME=test \
     -e PUBSUB_EMULATOR_HOST="$server" -e LOGGING_EMULATOR_HOST="$server" \
-    "${settings[@]}" --entrypoint /ingest "${IMAGE:-busybox}" >/dev/null
+    "${settings[@]}" "$image" >/dev/null
 sleep 15
 docker stats --no-stream --format 'CPU {{.CPUPerc}}, memory {{.MemUsage}}' "$name"
 until [[ -s $build/result ]]; do

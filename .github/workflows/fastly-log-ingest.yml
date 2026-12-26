@@ -1,0 +1,98 @@
+name: Fastly log ingest
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "fastly-log-ingest/**"
+      - ".github/workflows/fastly-log-ingest.yml"
+  pull_request:
+    paths:
+      - "fastly-log-ingest/**"
+      - ".github/workflows/fastly-log-ingest.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # do not interrupt a push of an image
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    working-directory: fastly-log-ingest
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: fastly-log-ingest/go.mod
+          cache-dependency-path: fastly-log-ingest/go.sum
+
+      - name: Format check
+        run: test -z "$(gofmt -l . | tee /dev/stderr)"
+
+      - name: Lint
+        run: |
+          go mod tidy -diff
+          go vet ./...
+
+      - name: Run tests
+        run: go test -race ./...
+
+      - name: Build image
+        run: docker build -t fastly-log-ingest .
+
+      - name: Check that the image starts
+        # without settings it should name what is missing and stop
+        run: |
+          output=$(docker run --rm fastly-log-ingest || true)
+          echo "$output"
+          grep -q "SUBSCRIPTION_ID: must be set" <<< "$output"
+
+  push:
+    name: Push image
+    needs: test
+    # only push if merged to main
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: development
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      # Must match IMAGE_URI in deploy.yml. Tagged with the commit only. Never push a "latest"
+      # tag: what runs in production is changed by naming a commit, not by building an image.
+      IMAGE: gcr.io/arxiv-development/fastly-log-ingest:${{ github.sha }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.PROVIDER_NAME }}
+          service_account: ${{ vars.SERVICE_ACCOUNT }}
+
+      - name: Set up Google Cloud SDK
+        uses: google-github-actions/setup-gcloud@v3
+
+      - name: Configure Docker
+        run: gcloud auth configure-docker gcr.io --quiet
+
+      - name: Build and push image
+        run: |
+          docker build -t "$IMAGE" .
+          docker push "$IMAGE"
+          echo "Pushed \`$IMAGE\`" >> "$GITHUB_STEP_SUMMARY"

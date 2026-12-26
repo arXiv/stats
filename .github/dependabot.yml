@@ -46,6 +46,24 @@ updates:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
 
+  - package-ecosystem: "gomod"
+    directory: "/fastly-log-ingest"
+    schedule:
+      interval: "monthly"
+    groups:
+      # the Google Cloud modules are released often and depend on each other
+      go-modules:
+        patterns:
+          - "*"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: "docker"
+    directory: "/fastly-log-ingest"
+    schedule:
+      interval: "monthly"
+
   - package-ecosystem: "github-actions"
     # check for updates to github actions monthly
     directory: "/"

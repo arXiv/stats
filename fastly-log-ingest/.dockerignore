@@ -1,0 +1,7 @@
+# Send only what the Dockerfile uses. This keeps .fixtures-raw, which has client IPs, out of
+# build caches.
+*
+!go.mod
+!go.sum
+!main.go
+!internal
