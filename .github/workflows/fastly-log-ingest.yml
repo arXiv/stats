@@ -66,14 +66,14 @@ jobs:
     # only push if merged to main
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    environment: production
+    environment: development
     permissions:
       contents: read
       id-token: write
     env:
-      # Tagged with the commit only. Never push a "latest" tag: what runs in production is
-      # changed by naming a commit, not by building an image.
-      IMAGE: us-central1-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/arxiv-docker/fastly-log-ingest:${{ github.sha }}
+      # Must match IMAGE_URI in deploy.yml. Tagged with the commit only. Never push a "latest"
+      # tag: what runs in production is changed by naming a commit, not by building an image.
+      IMAGE: gcr.io/arxiv-development/fastly-log-ingest:${{ github.sha }}
 
     steps:
       - name: Checkout code
@@ -89,7 +89,7 @@ jobs:
         uses: google-github-actions/setup-gcloud@v3
 
       - name: Configure Docker
-        run: gcloud auth configure-docker us-central1-docker.pkg.dev --quiet
+        run: gcloud auth configure-docker gcr.io --quiet
 
       - name: Build and push image
         run: |
