@@ -1,0 +1,6 @@
+# Raw Fastly log messages and log samples: they hold client IPs and user agents.
+# Never commit: this repository is public. testdata/make_fixtures.py makes the synthetic ones.
+.fixtures-raw/
+
+# Working notes with operational details.
+go_rewrite_plan.org
